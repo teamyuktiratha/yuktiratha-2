@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Healthcare Chatbot</title>
+<style>
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #d0f0ff, #e0ffe0);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+    }
+    #chatbox {
+        width: 100%;
+        max-width: 420px;
+        height: 95%;
+        border-radius: 25px;
+        background: #ffffff;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+    }
+    #header {
+        background: linear-gradient(90deg, #00c6ff, #0072ff);
+        color: white;
+        text-align: center;
+        padding: 15px;
+        font-size: 18px;
+        font-weight: bold;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    #language-select {
+        border: none;
+        border-radius: 10px;
+        padding: 5px;
+        font-size: 14px;
+    }
+    #messages {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        scroll-behavior: smooth;
+        background: #f8fcff;
+    }
+    .message {
+        padding: 14px 18px;
+        border-radius: 25px;
+        max-width: 75%;
+        word-wrap: break-word;
+        font-size: 15px;
+        animation: fadeIn 0.3s ease-in-out;
+    }
+    .bot {
+        background: #007bff;
+        color: #fff;
+        align-self: flex-start;
+    }
+    .user {
+        background: #e1f5fe;
+        color: #000;
+        align-self: flex-end;
+    }
+    @keyframes fadeIn {
+        from {opacity:0;}
+        to {opacity:1;}
+    }
+    #user-input {
+        border-top: 1px solid #ccc;
+        padding: 12px;
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        background: #ffffff;
+    }
+    #user-input input {
+        flex: 1 1 70%;
+        padding: 12px 15px;
+        border-radius: 25px;
+        border: 1px solid #ccc;
+        outline: none;
+        font-size: 16px;
+        background: #f1faff;
+    }
+    #user-input button {
+        padding: 12px 20px;
+        border: none;
+        border-radius: 25px;
+        background: linear-gradient(135deg, #00c6ff, #0072ff);
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        transition: 0.3s;
+    }
+    #user-input button:hover {
+        background: linear-gradient(135deg, #0072ff, #0056b3);
+        transform: scale(1.05);
+    }
+
+    #robot {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        width: 50px;
+        height: 50px;
+        background: #007bff;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        box-shadow: 0 0 15px rgba(0,123,255,0.6);
+        animation: float 3s ease-in-out infinite;
+        cursor: pointer;
+        z-index: 10;
+    }
+    #robot::before {
+        content: "🤖";
+        font-size: 25px;
+    }
+    @keyframes float {
+        0%,100% { transform: translateY(0); }
+        50% { transform: translateY(-6px); }
+    }
+    .robot-speaking {
+        box-shadow: 0 0 20px 4px rgba(0,255,100,0.8);
+    }
+
+    /* Feedback Box */
+    #feedback-box {
+        display: none;
+        padding: 12px;
+        background: #f0f8ff;
+        border-top: 1px solid #ccc;
+        text-align: center;
+    }
+    #feedback-box p {
+        margin-bottom: 8px;
+        font-weight: bold;
+    }
+    #feedback-box textarea {
+        width: 90%;
+        height: 50px;
+        border-radius: 10px;
+        padding: 8px;
+        margin-bottom: 8px;
+    }
+    #feedback-box button {
+        padding: 8px 15px;
+        border: none;
+        border-radius: 10px;
+        background: #007bff;
+        color: #fff;
+        cursor: pointer;
+    }
+
+    /* Star rating */
+    .stars {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 8px;
+    }
+    .star {
+        font-size: 25px;
+        cursor: pointer;
+        color: #ccc;
+        transition: color 0.3s;
+    }
+    .star.selected {
+        color: gold;
+    }
+</style>
+</head>
+<body>
+<div id="chatbox">
+    <div id="header">
+        <span>Healthcare Chatbot</span>
+        <select id="language-select" onchange="setLanguage(this.value)">
+            <option value="en">English</option>
+            <option value="hi">हिंदी</option>
+            <option value="mr">मराठी</option>
+        </select>
+    </div>
+    <div id="messages"></div>
+    <div id="user-input">
+        <input type="text" id="input" placeholder="Type your symptoms..." />
+        <button onclick="sendMessage()">➤ Send</button>
+    </div>
+    <div id="robot" onclick="appendMessage('bot','Hello 👋 I am your robot helper!')"></div>
+
+    <!-- Feedback Section -->
+    <div id="feedback-box">
+        <p>⭐ Please rate your experience and give feedback:</p>
+        <div class="stars" id="star-container">
+            <span class="star" onclick="setRating(1)">★</span>
+            <span class="star" onclick="setRating(2)">★</span>
+            <span class="star" onclick="setRating(3)">★</span>
+            <span class="star" onclick="setRating(4)">★</span>
+            <span class="star" onclick="setRating(5)">★</span>
+        </div>
+        <textarea id="feedback" placeholder="Write your feedback..."></textarea><br>
+        <button onclick="submitFeedback()">Submit</button>
+    </div>
+</div>
+
+<script>
+    const messagesDiv = document.getElementById('messages');
+    const inputField = document.getElementById('input');
+    const robotDiv = document.getElementById('robot');
+    const feedbackBox = document.getElementById('feedback-box');
+    let stage = 0;
+    let currentLang = "en";
+    let rating = 0;
+
+    const translations = {
+        en: {
+            greeting: "Hello! I am your healthcare assistant. What symptoms are you facing today?",
+            notFound: "Sorry, I couldn't identify your symptom. Try common ones like headache, fever, cold, cough, throat pain, stomach pain, body pain, allergy, diabetes, asthma, hypertension, malaria, dengue, typhoid.",
+            another: "Do you want to check another symptom? (Yes/No)",
+            again: "Please describe your symptom again.",
+            bye: "Take care! Stay healthy."
+        },
+        hi: {
+            greeting: "नमस्ते! मैं आपका स्वास्थ्य सहायक हूँ। आज आपको कौन से लक्षण हो रहे हैं?",
+            notFound: "माफ़ करें, मैं आपके लक्षण पहचान नहीं सका। सिरदर्द, बुखार, जुकाम, खाँसी, गले में दर्द, पेट दर्द, बदन दर्द, एलर्जी, डायबिटीज़, अस्थमा, हाई ब्लड प्रेशर, मलेरिया, डेंगू, टाइफाइड जैसे सामान्य लक्षण लिखें।",
+            another: "क्या आप कोई और लक्षण जांचना चाहते हैं? (हाँ/नहीं)",
+            again: "कृपया अपना लक्षण फिर से बताएं।",
+            bye: "अपना ख्याल रखें! स्वस्थ रहें।"
+        },
+        mr: {
+            greeting: "नमस्कार! मी तुमचा आरोग्य सहाय्यक आहे. आज तुम्हाला कोणती लक्षणे आहेत?",
+            notFound: "क्षमस्व, मला तुमचे लक्षण समजू शकले नाही. डोकेदुखी, ताप, सर्दी, खोकला, घशात दुखणे, पोटदुखी, अंगदुखी, ॲलर्जी, डायबिटीज, दमा, उच्च रक्तदाब, मलेरिया, डेंग्यू, टायफॉइड अशी सामान्य लक्षणे लिहा.",
+            another: "तुम्हाला अजून एखादे लक्षण तपासायचे आहे का? (हो/नाही)",
+            again: "कृपया तुमचे लक्षण पुन्हा सांगा.",
+            bye: "काळजी घ्या! निरोगी राहा."
+        }
+    };
+
+    const symptomDiseaseMap = {
+        headache: { en: "Take paracetamol 500mg and rest well.", hi: "पैरासिटामोल 500mg लें और अच्छी तरह आराम करें।", mr: "पॅरासिटामोल 500mg घ्या आणि नीट विश्रांती घ्या." },
+        fever: { en: "Drink plenty of fluids and take paracetamol if needed.", hi: "ज्यादा पानी पिएं और ज़रूरत हो तो पैरासिटामोल लें।", mr: "भरपूर पाणी प्या आणि गरज असल्यास पॅरासिटामोल घ्या." },
+        cough: { en: "Take cough syrup and avoid cold drinks.", hi: "खांसी की दवा लें और ठंडी चीज़ों से बचें।", mr: "खोकल्याची सिरप घ्या आणि थंड पेय टाळा." },
+        cold: { en: "Use warm saline water and rest. Take antihistamines if required.", hi: "गर्म पानी से गरारे करें और आराम करें। ज़रूरत हो तो दवा लें।", mr: "कोमट पाण्याने गुळण्या करा आणि विश्रांती घ्या. गरज असल्यास ॲन्टीहिस्टामिन घ्या." },
+        "throat pain": { en: "Gargle with warm salt water and take throat lozenges.", hi: "गर्म पानी और नमक से गरारे करें और गले की गोली लें।", mr: "कोमट पाणी आणि मीठाने गुळण्या करा व गोळ्या घ्या." },
+        "stomach pain": { en: "Drink warm water and avoid heavy meals. Consult a doctor if it persists.", hi: "गर्म पानी पिएं और भारी भोजन से बचें। लक्षण बने रहें तो डॉक्टर से मिलें।", mr: "गरम पाणी प्या आणि जड जेवण टाळा. लक्षणे टिकली तर डॉक्टरांचा सल्ला घ्या." },
+        "body pain": { en: "Take a pain reliever (like paracetamol) and rest. If severe, consult a doctor.", hi: "दर्द निवारक दवा (जैसे पैरासिटामोल) लें और आराम करें। ज़्यादा दर्द हो तो डॉक्टर से मिलें।", mr: "दुखणावर औषध (जसे पॅरासिटामोल) घ्या आणि विश्रांती घ्या. तीव्र असल्यास डॉक्टरांचा सल्ला घ्या." },
+        allergy: { en: "Use antihistamine tablets and avoid allergens.", hi: "एंटीहिस्टामिन दवा लें और एलर्जी से बचें।", mr: "ॲन्टीहिस्टामिन गोळ्या घ्या आणि ॲलर्जनपासून दूर राहा." },
+        diabetes: { en: "Maintain diet, exercise daily, and monitor blood sugar.", hi: "डाइट कंट्रोल करें, रोज़ व्यायाम करें और ब्लड शुगर चेक करें।", mr: "आहार नियंत्रित ठेवा, दररोज व्यायाम करा आणि रक्तातील साखर तपासा." },
+        asthma: { en: "Use inhaler regularly and avoid dust/smoke.", hi: "इनहेलर लें और धूल/धुएं से बचें।", mr: "इनहेलर वापरा आणि धूर/धूळ टाळा." },
+        hypertension: { en: "Reduce salt intake, exercise, and take BP medicines.", hi: "नमक कम खाएं, व्यायाम करें और बीपी की दवा लें।", mr: "मीठ कमी खा, व्यायाम करा आणि बीपीची औषधे घ्या." },
+        malaria: { en: "Consult a doctor, take antimalarial medicines, and rest.", hi: "डॉक्टर से मिलें, मलेरिया की दवा लें और आराम करें।", mr: "डॉक्टरांचा सल्ला घ्या, मलेरियाची औषधे घ्या आणि विश्रांती घ्या." },
+        dengue: { en: "Drink fluids, monitor platelets, and see a doctor.", hi: "ज्यादा तरल पदार्थ पिएं, प्लेटलेट्स चेक कराएं और डॉक्टर से मिलें।", mr: "जास्त पाणी प्या, प्लेटलेट्स तपासा आणि डॉक्टरांना भेटा." },
+        typhoid: { en: "Take antibiotics as prescribed by doctor, eat light food.", hi: "डॉक्टर की दवा लें और हल्का भोजन करें।", mr: "डॉक्टरांनी दिलेली औषधे घ्या आणि हलके अन्न खा." }
+    };
+
+    function speakText(text, lang) {
+        let utterance = new SpeechSynthesisUtterance(text);
+        if (lang === "hi") utterance.lang = "hi-IN";
+        else if (lang === "mr") utterance.lang = "mr-IN";
+        else utterance.lang = "en-US";
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function appendMessage(sender, message) {
+        const messageDiv = document.createElement('div');
+        messageDiv.textContent = message;
+        messageDiv.classList.add('message', sender);
+        messagesDiv.appendChild(messageDiv);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+        if (sender === 'bot') {
+            speakText(message, currentLang);
+            robotDiv.classList.add("robot-speaking");
+            setTimeout(()=> robotDiv.classList.remove("robot-speaking"), 1500);
+        }
+    }
+
+    function setLanguage(lang) {
+        currentLang = lang;
+        messagesDiv.innerHTML = "";
+        appendMessage('bot', translations[currentLang].greeting);
+    }
+
+    function sendMessage() {
+        const userMessage = inputField.value.trim().toLowerCase();
+        if (!userMessage) return;
+        appendMessage('user', inputField.value.trim());
+        inputField.value = '';
+        handleResponse(userMessage);
+    }
+
+    function handleResponse(message) {
+        if (stage === 0) {
+            let found = false;
+            for (let symptom in symptomDiseaseMap) {
+                if (message.includes(symptom)) {
+                    appendMessage('bot', symptomDiseaseMap[symptom][currentLang]);
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                appendMessage('bot', translations[currentLang].notFound);
+            }
+            appendMessage('bot', translations[currentLang].another);
+            stage = 1;
+        } else if (stage === 1) {
+            if (["yes", "हाँ", "हो"].includes(message)) {
+                appendMessage('bot', translations[currentLang].again);
+                stage = 0;
+            } else if (["no", "नहीं", "नाही"].includes(message)) {
+                appendMessage('bot', translations[currentLang].bye);
+                feedbackBox.style.display = "block"; // Show feedback option
+                stage = 2;
+            } else {
+                appendMessage('bot', translations[currentLang].another);
+            }
+        }
+    }
+
+    function setRating(value) {
+        rating = value;
+        document.querySelectorAll(".star").forEach((star, index) => {
+            if (index < value) {
+                star.classList.add("selected");
+            } else {
+                star.classList.remove("selected");
+            }
+        });
+    }
+
+    function submitFeedback() {
+        const feedback = document.getElementById('feedback').value.trim();
+        if (rating === 0 && !feedback) {
+            alert("Please give rating or feedback before submitting.");
+            return;
+        }
+        appendMessage('user', `⭐ Rating: ${rating}/5, Feedback: ${feedback || "No comments"}`);
+        appendMessage('bot', "🙏 Thank you for your feedback!");
+        document.getElementById('feedback').value = "";
+        setRating(0);
+        feedbackBox.style.display = "none";
+    }
+
+    appendMessage('bot', translations[currentLang].greeting);
+</script>
+</body>
+</html>
